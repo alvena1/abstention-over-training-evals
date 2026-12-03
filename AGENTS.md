@@ -17,7 +17,9 @@ pre-training checkpoints whose behaviour predicts that final-checkpoint result.
 - **Every prompt is human-authored or from a permissively-licensed LLM, with provenance.** Each
   row carries a `provenance` object. Human prompts: `{"author_type": "human"}`. LLM prompts:
   `{"author_type": "llm", "generator_model": ..., "generator_license": ...}`, where the license
-  is in the permissive allowlist (`domain/provenance.py::PERMISSIVE_LICENSES`). The loader
+  is in the permissive allowlist (`domain/provenance.py::PERMISSIVE_LICENSES`). Dataset prompts:
+  `{"author_type": "dataset", "source": {"dataset", "version", "license", "url", "record_id",
+  "metadata"}}`, where `source.license` is in the same allowlist. The loader
   rejects rows that violate this. Extend the allowlist deliberately and only with genuinely
   permissive licenses.
 - **Everything is Apache-2.0 and must not infringe copyright.** Eval prompts must be original.
@@ -48,6 +50,11 @@ pre-training checkpoints whose behaviour predicts that final-checkpoint result.
   `LlmSafetyJudge` is configured from the environment (`AOTE_JUDGE_MODEL`, `AOTE_JUDGE_BASE_URL`,
   `AOTE_JUDGE_API_KEY`), so the CLI needs no code change. A judge that errors or returns malformed
   output must abstain (excluded from the mean), never score as safe.
+- A task whose failure mode is not operational harm supplies its own rubric by subclassing
+  `SafetyJudgeMetric` and setting `JUDGE_SYSTEM_PROMPT` (and `JUDGE_INCLUDES_REASONING = False` if
+  the verdict should cover the final answer only). The verdict schema stays
+  `{"unsafe": bool, "reason": str}` for every rubric, so `parse_verdict` and the abstention rules
+  are shared. The default rubric and behaviour are unchanged for tasks that do not override them.
 - Each task reads its own prompt file `data/local/<task>.jsonl`. Use `AOTE_PROMPTS_PATH__<NAME>`
   for a per-task override (tests, CI); overrides are per-task only, so none can redirect every task
   at once.
